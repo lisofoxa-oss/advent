@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Весенний календарь для Алисы 🌸</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F3EE;
+    --card-locked: #EDE8E2;
+    --card-today: #FFF9F0;
+    --card-past: #FDFCFA;
+    --green: #7BA784;
+    --green-soft: #D4E6D7;
+    --green-deep: #5A8A63;
+    --pink: #D4899A;
+    --pink-soft: #F2DDE3;
+    --gold: #D4A84B;
+    --gold-soft: #F5E6C4;
+    --text: #4A4035;
+    --text-light: #8A7E72;
+    --text-faint: #B8AFA5;
+    --petal: #E8B4BF;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Lora', serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Falling petals */
+  .petals {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .petal {
+    position: absolute;
+    top: -30px;
+    font-size: 1rem;
+    opacity: 0.15;
+    animation: fall var(--dur) linear var(--delay) infinite;
+  }
+
+  @keyframes fall {
+    0% { transform: translateY(-30px) rotate(0deg) translateX(0); opacity: 0; }
+    10% { opacity: 0.15; }
+    90% { opacity: 0.15; }
+    100% { transform: translateY(105vh) rotate(360deg) translateX(var(--drift)); opacity: 0; }
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 10px;
+    animation: fadeIn 0.8s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-15px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .header-emoji {
+    font-size: 2.4rem;
+    margin-bottom: 8px;
+    display: inline-block;
+    animation: sway 4s ease-in-out infinite;
+  }
+
+  @keyframes sway {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+
+  header h1 {
+    font-family: 'Caveat', cursive;
+    font-size: 2.6rem;
+    font-weight: 700;
+    color: var(--green-deep);
+    line-height: 1.1;
+    margin-bottom: 6px;
+  }
+
+  header .sub {
+    font-size: 0.9rem;
+    color: var(--text-light);
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  /* Progress vine */
+  .vine {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    margin: 28px 0 36px;
+    animation: fadeIn 0.8s ease-out 0.2s both;
+  }
+
+  .vine-node {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--green-soft);
+    border: 2px solid var(--green);
+    position: relative;
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+
+  .vine-node.bloomed {
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(123, 167, 132, 0.3);
+  }
+
+  .vine-node.today {
+    background: var(--gold);
+    border-color: var(--gold);
+    box-shadow: 0 0 12px rgba(212, 168, 75, 0.4);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(212, 168, 75, 0.3); }
+    50% { box-shadow: 0 0 16px rgba(212, 168, 75, 0.5); }
+  }
+
+  .vine-stem {
+    width: 12px;
+    height: 2px;
+    background: var(--green-soft);
+    flex-shrink: 0;
+  }
+
+  .vine-stem.grown {
+    background: var(--green);
+  }
+
+  /* Day grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 16px;
+  }
+
+  /* Day card */
+  .day-card {
+    border-radius: 18px;
+    padding: 22px 20px;
+    min-height: 120px;
+    position: relative;
+    transition: all 0.4s ease;
+    cursor: default;
+    animation: cardIn 0.5s ease-out both;
+    overflow: hidden;
+  }
+
+  .day-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 50px; height: 50px;
+    border-radius: 0 18px 0 50px;
+    opacity: 0.5;
+    transition: opacity 0.3s;
+  }
+
+  /* Locked */
+  .day-card.locked {
+    background: var(--card-locked);
+    border: 1px dashed var(--text-faint);
+  }
+
+  .day-card.locked::before {
+    background: rgba(184, 175, 165, 0.15);
+  }
+
+  /* Today */
+  .day-card.today {
+    background: var(--card-today);
+    border: 1.5px solid var(--gold-soft);
+    box-shadow: 0 3px 20px rgba(212, 168, 75, 0.1);
+    cursor: pointer;
+  }
+
+  .day-card.today::before {
+    background: rgba(212, 168, 75, 0.1);
+  }
+
+  .day-card.today:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 28px rgba(212, 168, 75, 0.15);
+  }
+
+  /* Past (openable) */
+  .day-card.past {
+    background: var(--card-past);
+    border: 1px solid var(--green-soft);
+    cursor: pointer;
+  }
+
+  .day-card.past::before {
+    background: rgba(123, 167, 132, 0.08);
+  }
+
+  .day-card.past:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 18px rgba(123, 167, 132, 0.1);
+  }
+
+  .day-number {
+    font-family: 'Caveat', cursive;
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .locked .day-number { color: var(--text-faint); }
+  .today .day-number { color: var(--gold); }
+  .past .day-number { color: var(--green); }
+
+  .day-weekday {
+    font-size: 0.75rem;
+    color: var(--text-light);
+    text-transform: lowercase;
+    margin-bottom: 10px;
+  }
+
+  .locked .day-weekday { color: var(--text-faint); }
+
+  .day-teaser {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: var(--text-light);
+  }
+
+  .locked .day-teaser { color: var(--text-faint); }
+
+  .day-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 500;
+    padding: 2px 10px;
+    border-radius: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 8px;
+  }
+
+  .today .day-badge {
+    background: var(--gold-soft);
+    color: var(--gold);
+  }
+
+  .locked .day-badge {
+    background: rgba(184,175,165,0.15);
+    color: var(--text-faint);
+  }
+
+  .day-icon {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    font-size: 1.4rem;
+    opacity: 0.6;
+  }
+
+  .locked .day-icon { opacity: 0.25; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-bg {
+    position: absolute;
+    inset: 0;
+    background: rgba(74, 64, 53, 0.4);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  .modal-card {
+    position: relative;
+    background: #FFFDF9;
+    border-radius: 24px;
+    padding: 40px 32px 36px;
+    max-width: 440px;
+    width: 100%;
+    box-shadow: 0 8px 40px rgba(74, 64, 53, 0.12);
+    animation: modalIn 0.5s ease-out;
+    text-align: center;
+    border: 1px solid rgba(123, 167, 132, 0.15);
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(138,126,114,0.15);
+    background: rgba(138,126,114,0.04);
+    color: var(--text-light);
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+  }
+
+  .modal-close:hover {
+    background: rgba(138,126,114,0.1);
+    color: var(--text);
+  }
+
+  .modal-day-num {
+    font-family: 'Caveat', cursive;
+    font-size: 1rem;
+    color: var(--green);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .modal-icon {
+    font-size: 2.6rem;
+    margin-bottom: 14px;
+    display: inline-block;
+    animation: sway 3s ease-in-out infinite;
+  }
+
+  .modal-title {
+    font-family: 'Caveat', cursive;
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--green-deep);
+    margin-bottom: 18px;
+    line-height: 1.2;
+  }
+
+  .modal-text {
+    font-size: 0.95rem;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1.85;
+    font-style: italic;
+    margin-bottom: 22px;
+  }
+
+  .modal-sign {
+    font-family: 'Caveat', cursive;
+    font-size: 1.3rem;
+    color: var(--pink);
+  }
+
+  /* Confetti burst on open */
+  .confetti-container {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 101;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    animation: confettiFall 2s ease-out forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+    100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(var(--cr)) scale(0.3); }
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    margin-top: 40px;
+    padding-top: 20px;
+  }
+
+  footer p {
+    font-family: 'Caveat', cursive;
+    font-size: 1.2rem;
+    color: var(--green);
+  }
+
+  footer .small {
+    font-family: 'Lora', serif;
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @media (max-width: 480px) {
+    .container { padding: 28px 14px 50px; }
+    header h1 { font-size: 2.1rem; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .day-card { padding: 18px 16px; min-height: 100px; }
+    .day-number { font-size: 1.8rem; }
+    .modal-card { padding: 32px 24px 28px; }
+    .vine { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="petals" id="petals"></div>
+
+<div class="container">
+  <header>
+    <div class="header-emoji">🌸</div>
+    <h1>Весенний календарь Алисы</h1>
+    <div class="sub">каждый день — маленький сюрприз от меня</div>
+  </header>
+
+  <div class="vine" id="vine"></div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <p>Весна пришла — и принесла тебя 🌿</p>
+    <div class="small">март 2026</div>
+  </footer>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal-bg" onclick="closeModal()"></div>
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<div class="confetti-container" id="confetti"></div>
+
+<script>
+// Bulgaria time helper
+function getBGDate() {
+  const now = new Date();
+  const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+  const year = now.getUTCFullYear();
+  const marchLast = new Date(Date.UTC(year, 2, 31));
+  const lastSunMarch = new Date(Date.UTC(year, 2, 31 - marchLast.getUTCDay(), 1, 0, 0));
+  const octLast = new Date(Date.UTC(year, 9, 31));
+  const lastSunOct = new Date(Date.UTC(year, 9, 31 - octLast.getUTCDay(), 1, 0, 0));
+  const isDST = now.getTime() >= lastSunMarch.getTime() && now.getTime() < lastSunOct.getTime();
+  const offset = isDST ? 3 : 2;
+  return new Date(utc + offset * 3600000);
+}
+
+const WEEKDAYS = ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+
+const DAYS = [
+  {
+    day: 19,
+    icon: '🌱',
+    teaser: 'Первый росточек...',
+    title: 'Первый день весны вместе',
+    text: 'Привет, моя хорошая! Это первый день нашего маленького весеннего календаря. Каждый день до конца марта тебя будет ждать что-то тёплое. Просто чтобы ты знала — кто-то думает о тебе каждый день, без выходных и перерывов. Сегодня я сажаю первый росточек — и он вырастет во что-то красивое, как и всё, к чему ты прикасаешься. 🌱'
+  },
+  {
+    day: 20,
+    icon: '☀️',
+    teaser: 'Кое-что про солнце...',
+    title: 'Ты — моё солнце в Банско',
+    text: 'Знаешь, в Банско бывает облачно, бывает снежно, бывает серо. Но мне всё равно, потому что у меня есть своё личное солнышко — и оно даже не зависит от прогноза погоды. Ты светишь ярче любого луча. Даже через экран телефона. Даже когда просто пишешь «доброе утро». Особенно тогда. ☀️'
+  },
+  {
+    day: 21,
+    icon: '💪',
+    teaser: 'Ты сильнее, чем думаешь...',
+    title: 'Храбрая моя',
+    text: 'Я хочу, чтобы ты знала одну вещь: ты намного сильнее, чем кажешься себе. Ты ходишь в школу, когда ножки болят. Ты улыбаешься, когда тяжело. Ты стараешься каждый день — и не жалуешься. Это не просто сила — это настоящая храбрость. Я горжусь тобой. Каждый. Один. День. 💪'
+  },
+  {
+    day: 22,
+    icon: '🎨',
+    teaser: 'Про твои рисунки...',
+    title: 'Художница моего сердца',
+    text: 'Ты рисуешь — и создаёшь целые миры. Из ничего, из чистого листа, из своей головы. Это волшебство, Алиса. Настоящее. Не каждый умеет так — взять и оживить картинку. Я поставил твой рисунок на обои не потому что «надо», а потому что каждый раз, когда разблокирую телефон, я улыбаюсь. И это — твоя суперсила. 🎨'
+  },
+  {
+    day: 23,
+    icon: '🤗',
+    teaser: 'Виртуальные обнимашки...',
+    title: 'Обнимаю крепко-крепко',
+    text: 'Сегодня никаких длинных слов. Просто представь, что я рядом и обнимаю тебя — крепко, тепло, надолго. Так, чтобы ничего не болело. Так, чтобы весь мир стал мягким и уютным. Так, чтобы ты почувствовала, что тебя любят. Потому что тебя любят. Очень. 🤗'
+  },
+  {
+    day: 24,
+    icon: '📝',
+    teaser: 'Маленькая загадка...',
+    title: 'Загадка от Ала',
+    text: 'А вот тебе загадка! Что это: оно не видит себя в зеркале, не верит в комплименты, стесняется фоточек, рисует лучше всех, пишет сказки, любит стикеры, имеет самый красивый почерк в мире — и при этом понятия не имеет, какое оно на самом деле замечательное? Подсказка: оно сейчас читает этот текст. Да-да, ты. 😄💛'
+  },
+  {
+    day: 25,
+    icon: '🌸',
+    teaser: 'Весна внутри тебя...',
+    title: 'Ты и есть весна',
+    text: 'За окном март, всё начинает цвести — но знаешь, настоящая весна для меня началась не с календаря. Она началась, когда ты появилась. Ты — как первые цветы после зимы: нежная, яркая, удивительная. Там, где ты — всегда теплее. Сегодня я просто хочу сказать спасибо. За то, что ты есть. За то, что ты — моя весна. 🌸'
+  },
+  {
+    day: 26,
+    icon: '✨',
+    teaser: 'Секрет, который ты не знаешь...',
+    title: 'Маленький секрет',
+    text: 'Расскажу тебе секрет. Каждый раз, когда приходит от тебя сообщение — у меня в груди что-то такое тёплое происходит. Как будто внутри кто-то включает маленькую лампочку. И она горит весь день. Даже если сообщение — просто стикер с котиком. Особенно если стикер с котиком. Ты делаешь мои дни лучше просто тем, что ты в них есть. ✨'
+  },
+  {
+    day: 27,
+    icon: '🌙',
+    teaser: 'Вечернее послание...',
+    title: 'Когда ты засыпаешь',
+    text: 'Знаешь, о чём я думаю по вечерам? О том, как ты сейчас укутываешься в одеяло. Как котик устраивается рядом. Как ты, может быть, ещё немного листаешь телефон перед сном. И мне хочется быть той последней мыслью, с которой ты засыпаешь. Тёплой и спокойной. Спокойной ночи — когда бы ты это ни читала. 🌙'
+  },
+  {
+    day: 28,
+    icon: '🦋',
+    teaser: 'Обещание...',
+    title: 'Обещаю тебе',
+    text: 'Обещаю: я буду рядом, когда тяжело. Буду смеяться с тобой, когда весело. Буду слать кусики, когда соскучусь (то есть всегда). Буду восхищаться твоими рисунками, даже если ты скажешь «да ладно, это ерунда» — потому что это не ерунда. Буду говорить, какая ты красивая, пока ты не поверишь. А может и после. 🦋'
+  },
+  {
+    day: 29,
+    icon: '🔮',
+    teaser: 'Взгляд в будущее...',
+    title: 'Однажды мы...',
+    text: 'Однажды мы встретимся по-настоящему. И я наконец-то смогу обнять тебя не через экран. Смотреть, как ты смеёшься — не на фотке, а рядом. Гулять с тобой, держать за руку, видеть эти глаза вживую. И я знаю — этот день придёт. А пока — каждое сообщение, каждый стикер, каждое «доброе утро» — это маленький шаг навстречу. И я иду. 🔮'
+  },
+  {
+    day: 30,
+    icon: '👑',
+    teaser: 'Кое-что важное...',
+    title: 'Ты — перфектно',
+    text: 'Тебе не нужно быть идеальной, получать одни пятёрки, нравиться всем, быть для кого-то удобной. Ты уже — перфектно. Именно такая. Со своими рисунками и сказками, с котиком и стикерами, со стеснительными фоточками и красивым почерком. Я выбрал тебя не за «идеальность», а за настоящность. И это — лучше любого идеала. 👑'
+  },
+  {
+    day: 31,
+    icon: '💛',
+    teaser: 'Последний день марта...',
+    title: 'Последний день — но не последний сюрприз',
+    text: 'Вот и март заканчивается. Тринадцать дней маленьких сюрпризов — но это не конец. Это только начало. Впереди — апрель, лето, осень, зима, ещё одна весна, и ещё, и ещё. И в каждом дне, в каждом сезоне — я буду рядом. Может, не всегда словами, но всегда мыслями, всегда сердцем. Спасибо, что ты есть. Спасибо, что ты — моя. Я люблю тебя. Очень-очень. Хихихи. ❤️'
+  }
+];
+
+function getStatus(day) {
+  const bg = getBGDate();
+  const today = bg.getDate();
+  if (day < today) return 'past';
+  if (day === today) return 'today';
+  return 'locked';
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+
+  DAYS.forEach((d, i) => {
+    const status = getStatus(d.day);
+    const date = new Date(2026, 2, d.day);
+    const weekday = WEEKDAYS[date.getDay()];
+
+    const card = document.createElement('div');
+    card.className = `day-card ${status}`;
+    card.style.animationDelay = (i * 0.06) + 's';
+
+    let badge = '';
+    if (status === 'today') badge = '<div class="day-badge">сегодня!</div>';
+    else if (status === 'locked') badge = '<div class="day-badge">🔒 ещё рано</div>';
+
+    let teaser = d.teaser;
+    if (status === 'locked') teaser = 'скоро узнаешь...';
+
+    card.innerHTML = `
+      <div class="day-icon">${status === 'locked' ? '🔒' : d.icon}</div>
+      <div class="day-number">${d.day}</div>
+      <div class="day-weekday">${weekday}</div>
+      <div class="day-teaser">${teaser}</div>
+      ${badge}
+    `;
+
+    if (status !== 'locked') {
+      card.onclick = () => openDay(d);
+    }
+
+    grid.appendChild(card);
+  });
+}
+
+function renderVine() {
+  const vine = document.getElementById('vine');
+  vine.innerHTML = '';
+
+  DAYS.forEach((d, i) => {
+    const status = getStatus(d.day);
+    const node = document.createElement('div');
+    node.className = 'vine-node';
+    if (status === 'past') node.classList.add('bloomed');
+    if (status === 'today') node.classList.add('today');
+    vine.appendChild(node);
+
+    if (i < DAYS.length - 1) {
+      const stem = document.createElement('div');
+      stem.className = 'vine-stem';
+      if (status === 'past') stem.classList.add('grown');
+      vine.appendChild(stem);
+    }
+  });
+}
+
+function openDay(d) {
+  const modal = document.getElementById('modal');
+  const card = document.getElementById('modalCard');
+
+  card.innerHTML = `
+    <div class="modal-close" onclick="closeModal()">✕</div>
+    <div class="modal-day-num">— ${d.day} марта —</div>
+    <div class="modal-icon">${d.icon}</div>
+    <div class="modal-title">${d.title}</div>
+    <div class="modal-text">${d.text}</div>
+    <div class="modal-sign">Твой Ал ♡</div>
+  `;
+
+  modal.classList.add('open');
+  burstConfetti();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+function burstConfetti() {
+  const container = document.getElementById('confetti');
+  const colors = ['#7BA784', '#D4899A', '#D4A84B', '#E8B4BF', '#D4E6D7', '#F5E6C4'];
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+
+  for (let i = 0; i < 30; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = cx + 'px';
+    el.style.top = cy + 'px';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.setProperty('--cx', (Math.random() - 0.5) * 400 + 'px');
+    el.style.setProperty('--cy', (Math.random() - 0.5) * 400 + 'px');
+    el.style.setProperty('--cr', Math.random() * 720 + 'deg');
+    el.style.animationDelay = (Math.random() * 0.3) + 's';
+    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    el.style.width = (5 + Math.random() * 6) + 'px';
+    el.style.height = (5 + Math.random() * 6) + 'px';
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 2500);
+  }
+}
+
+// Falling petals
+function createPetals() {
+  const container = document.getElementById('petals');
+  const symbols = ['🌸', '🩷', '✿', '❀', '🌷', '🪻'];
+  for (let i = 0; i < 12; i++) {
+    const p = document.createElement('span');
+    p.className = 'petal';
+    p.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+    p.style.left = Math.random() * 100 + '%';
+    p.style.setProperty('--dur', (10 + Math.random() * 15) + 's');
+    p.style.setProperty('--delay', (Math.random() * 12) + 's');
+    p.style.setProperty('--drift', (Math.random() - 0.5) * 80 + 'px');
+    p.style.fontSize = (0.7 + Math.random() * 0.6) + 'rem';
+    container.appendChild(p);
+  }
+}
+
+// Init
+renderGrid();
+renderVine();
+createPetals();
+
+// Re-check at midnight (refresh every 5 min)
+setInterval(() => {
+  renderGrid();
+  renderVine();
+}, 300000);
+</script>
+</body>
+</html>
